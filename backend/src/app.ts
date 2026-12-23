@@ -1,0 +1,78 @@
+import cors from "cors";
+import express from "express";
+
+import { env } from "./config/env.js";
+import { checkDatabaseHealth } from "./db/client.js";
+import { errorMiddleware } from "./middlewares/error.middleware.js";
+import { notFoundMiddleware } from "./middlewares/not-found.middleware.js";
+
+import claimsRoutes from "./modules/claims/claims.routes.js";
+import commissionsRoutes from "./modules/commissions/commissions.routes.js";
+import customersRoutes from "./modules/customers/customers.routes.js";
+import documentsRoutes from "./modules/documents/documents.routes.js";
+import financeRoutes from "./modules/finance/finance.routes.js";
+import leadsRoutes from "./modules/leads/leads.routes.js";
+import organisationRoutes from "./modules/organisation/organisation.routes.js";
+import paymentsRoutes from "./modules/payments/payments.routes.js";
+import policiesRoutes from "./modules/policies/policies.routes.js";
+import quotationsRoutes from "./modules/quotations/quotations.routes.js";
+import renewalsRoutes from "./modules/renewals/renewals.routes.js";
+import reportsRoutes from "./modules/reports/reports.routes.js";
+import usersRoutes from "./modules/users/users.routes.js";
+import walletsRoutes from "./modules/wallets/wallets.routes.js";
+import brokersRoutes from "./modules/brokers/brokers.routes.js";
+import authRoutes from "./modules/auth/auth.routes.js";
+
+const app = express();
+
+app.use(
+  cors({
+    origin: env.corsOrigin
+      .split(",")
+      .map((origin) => origin.trim())
+      .filter(Boolean),
+  })
+);
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+
+app.get("/api/health", async (_req, res) => {
+  const database = await checkDatabaseHealth();
+  res.json({
+    success: true,
+    data: {
+      status: "ok",
+      service: "advancerex-backend",
+      database,
+      timestamp: new Date().toISOString(),
+    },
+  });
+});
+
+const moduleRoutes = {
+  auth: authRoutes,
+  brokers: brokersRoutes,
+  users: usersRoutes,
+  organisation: organisationRoutes,
+  customers: customersRoutes,
+  leads: leadsRoutes,
+  quotations: quotationsRoutes,
+  payments: paymentsRoutes,
+  documents: documentsRoutes,
+  policies: policiesRoutes,
+  renewals: renewalsRoutes,
+  claims: claimsRoutes,
+  commissions: commissionsRoutes,
+  finance: financeRoutes,
+  wallets: walletsRoutes,
+  reports: reportsRoutes,
+};
+
+for (const [name, router] of Object.entries(moduleRoutes)) {
+  app.use(`/api/${name}`, router);
+}
+
+app.use(notFoundMiddleware);
+app.use(errorMiddleware);
+
+export default app;
