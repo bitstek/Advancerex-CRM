@@ -1,0 +1,143 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *):not(:where(.light-only, .light-only *)));
+
+@theme {
+  --font-sans: "Inter Variable", "Inter", ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI", sans-serif;
+
+  --color-canvas: #f8fafc;
+
+  --color-brand-50: #f8fafc;
+  --color-brand-100: #f1f5f9;
+  --color-brand-200: #e2e8f0;
+  --color-brand-300: #cbd5e1;
+  --color-brand-400: #94a3b8;
+  --color-brand-500: #64748b;
+  --color-brand-600: #475569;
+  --color-brand-700: #334155;
+  --color-brand-800: #1e293b;
+  --color-brand-900: #111827;
+  --color-brand-950: #0f172a;
+
+  --color-accent-50: #ecfdf5;
+  --color-accent-100: #d1fae5;
+  --color-accent-200: #a7f3d0;
+  --color-accent-300: #6ee7b7;
+  --color-accent-400: #34d399;
+  --color-accent-500: #10b981;
+  --color-accent-600: #059669;
+  --color-accent-700: #047857;
+  --color-accent-800: #065f46;
+  --color-accent-900: #064e3b;
+
+  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.04),
+    0 16px 40px -24px rgb(15 23 42 / 0.16);
+  --shadow-lift: 0 30px 60px -30px rgb(11 27 46 / 0.45);
+
+  --radius-card: 1rem;
+}
+
+:root {
+  color-scheme: light;
+}
+
+:root.dark {
+  color-scheme: dark;
+  --color-canvas: #070d16;
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.35),
+    0 18px 40px -26px rgb(0 0 0 / 0.65);
+  --shadow-lift: 0 30px 60px -24px rgb(0 0 0 / 0.78);
+}
+
+@layer base {
+  body {
+    @apply bg-canvas font-sans text-slate-900 antialiased transition-colors duration-200 dark:text-slate-100;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  button,
+  [role="button"] {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+
+  ::selection {
+    background-color: var(--color-accent-200);
+    color: var(--color-brand-950);
+  }
+
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--color-accent-500);
+    outline-offset: 2px;
+  }
+
+  dialog::backdrop {
+    background-color: rgb(2 6 23 / 0.6);
+    backdrop-filter: blur(4px);
+  }
+}
+
+@utility sidebar-surface {
+  background:
+    radial-gradient(
+      120% 60% at 100% 0%,
+      rgb(16 185 129 / 0.12),
+      transparent 60%
+    ),
+    linear-gradient(180deg, #0f172a 0%, #111827 55%, #0b1120 100%);
+}
+
+@utility auth-panel-surface {
+  background:
+    radial-gradient(
+      80% 70% at 85% 10%,
+      rgb(16 185 129 / 0.16),
+      transparent 60%
+    ),
+    radial-gradient(
+      60% 60% at 10% 100%,
+      rgb(51 65 85 / 0.25),
+      transparent 65%
+    ),
+    linear-gradient(160deg, #0f172a 0%, #111827 55%, #0b1120 100%);
+}
+
+@utility bg-grid-soft {
+  background-image:
+    linear-gradient(to right, rgb(255 255 255 / 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(255 255 255 / 0.05) 1px, transparent 1px);
+  background-size: 44px 44px;
+}
+
+@utility scrollbar-thin {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(148 163 184 / 0.35) transparent;
+}
+
+.scrollbar-thin::-webkit-scrollbar {
+  width: 6px;
+}
+
+.scrollbar-thin::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background-color: rgb(148 163 184 / 0.35);
+}
+
+.scrollbar-thin::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
