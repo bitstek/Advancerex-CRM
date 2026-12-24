@@ -26,8 +26,15 @@ import Badge from "../components/ui/Badge";
 import Button from "../components/ui/Button";
 import SelectField from "../components/ui/SelectField";
 import TextField from "../components/ui/TextField";
-import { PREVIEW_USER, useApp } from "../context/AppContext";
-import { DEMO_BROKER_NAME } from "../utils/constants";
+import { useApp } from "../context/AppContext";
+import {
+  fetchWorkspaceV2,
+  loginV2,
+  requestAccessV2,
+  requestRecoveryV2,
+  verifyMfaV2,
+} from "../services/auth.service";
+import { APP_NAME } from "../utils/constants";
 
 type AuthView = "credentials" | "mfa" | "recovery" | "request-access";
 
@@ -44,11 +51,28 @@ export default function LoginPage() {
 
   const [otp, setOtp] = useState<string[]>(Array(OTP_LENGTH).fill(""));
   const [resendTimer, setResendTimer] = useState(30);
+  const [challengeId, setChallengeId] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
   const otpRefs = useRef<Array<HTMLInputElement | null>>([]);
 
   const [requestRole, setRequestRole] = useState("agent");
+  const [workspaceName, setWorkspaceName] = useState(APP_NAME);
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    fetchWorkspaceV2()
+      .then((ws) => {
+        if (active && ws.name) setWorkspaceName(ws.name);
+      })
+      .catch(() => {
+        // Keep APP_NAME fallback when backend is offline
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (view !== "mfa" || resendTimer <= 0) return;
@@ -73,7 +97,7 @@ export default function LoginPage() {
     }
   }
 
-  function handleCredentialsSubmit(e: FormEvent) {
+  async function handleCredentialsSubmit(e: FormEvent) {
     e.preventDefault();
     resetFeedback();
 
@@ -87,8 +111,19 @@ export default function LoginPage() {
       return;
     }
 
-    // Phase 3 will wire POST /v2/auth/login returning { challengeId, expiresIn: 300 }.
-    switchView("mfa");
+    setSubmitting(true);
+    try {
+      const challenge = await loginV2(email.trim(), password);
+      setChallengeId(challenge.challengeId);
+      switchView("mfa");
+      setResendTimer(30);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Could not sign in right now."
+      );
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   function handleOtpChange(index: number, raw: string) {
@@ -126,7 +161,7 @@ export default function LoginPage() {
     otpRefs.current[focusIdx]?.focus();
   }
 
-  function handleMfaSubmit(e: FormEvent) {
+  async function handleMfaSubmit(e: FormEvent) {
     e.preventDefault();
     resetFeedback();
 
@@ -136,15 +171,34 @@ export default function LoginPage() {
       return;
     }
 
-    // Phase 3 will wire POST /v2/auth/verify with HttpOnly session cookie + CSRF token.
-    setUser({
-      ...PREVIEW_USER,
-      email: email.trim() || PREVIEW_USER.email,
-    });
-    navigate("/dashboard");
+    if (!challengeId) {
+      setError("Session challenge expired. Please sign in again.");
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const session = await verifyMfaV2(challengeId, code);
+      setUser({
+        id: session.userId,
+        name: session.name,
+        email: session.email,
+        role: session.roles[0] === "broker_admin" ? "Broker Super Admin" : session.roles[0] === "rm" ? "Relationship Manager" : session.roles[0] ?? "Member",
+        roles: session.roles,
+        accessScope: session.accessScope,
+        csrf: session.csrf,
+      });
+      navigate(session.home || "/dashboard");
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Verification failed."
+      );
+    } finally {
+      setSubmitting(false);
+    }
   }
 
-  function handleRecoverySubmit(e: FormEvent) {
+  async function handleRecoverySubmit(e: FormEvent) {
     e.preventDefault();
     resetFeedback();
 
@@ -153,13 +207,22 @@ export default function LoginPage() {
       return;
     }
 
-    // Phase 3 will wire POST /v2/auth/recovery (always returns 202 to avoid user enumeration).
-    setSuccessMessage(
-      "If an eligible account exists for this email, a single-use password reset link has been sent."
-    );
+    setSubmitting(true);
+    try {
+      await requestRecoveryV2(email.trim());
+      setSuccessMessage(
+        "If an eligible account exists for this email, a single-use password reset link has been sent."
+      );
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Could not send recovery request."
+      );
+    } finally {
+      setSubmitting(false);
+    }
   }
 
-  function handleAccessRequestSubmit(e: FormEvent) {
+  const handleAccessRequestSubmit = async (e: FormEvent) => {
     e.preventDefault();
     resetFeedback();
 
@@ -168,16 +231,20 @@ export default function LoginPage() {
       return;
     }
 
-    // Phase 3 will wire POST /v2/access-requests.
-    setSuccessMessage(
-      "Access request received. A broker administrator will verify your eligibility before sending an invite."
-    );
-  }
-
-  function handlePreview() {
-    setUser(PREVIEW_USER);
-    navigate("/dashboard");
-  }
+    setSubmitting(true);
+    try {
+      await requestAccessV2(email.trim(), requestRole);
+      setSuccessMessage(
+        "Access request received. A broker administrator will verify your eligibility before sending an invite."
+      );
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Could not submit access request."
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   return (
     <div
@@ -200,7 +267,7 @@ export default function LoginPage() {
         <div className="relative z-10 max-w-md space-y-5">
           <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-brand-100 ring-1 ring-white/15">
             <Building2 size={14} className="text-accent-300" />
-            <span>{DEMO_BROKER_NAME} Workspace</span>
+            <span>{workspaceName} Workspace</span>
           </div>
           <h1 className="text-balance text-3xl font-semibold leading-tight tracking-tight xl:text-[34px]">
             Isolated broker operations, from quote to settlement.
@@ -267,7 +334,7 @@ export default function LoginPage() {
         <div className="mx-auto w-full max-w-md">
           <div className="mb-6 flex items-center justify-between lg:hidden">
             <Logo variant="dark" />
-            <Badge tone="info">{DEMO_BROKER_NAME}</Badge>
+            <Badge tone="info">{workspaceName}</Badge>
           </div>
 
           <div className="rounded-card border border-slate-200/80 bg-white p-6 shadow-card sm:p-7">
@@ -275,7 +342,7 @@ export default function LoginPage() {
               <>
                 <div className="mb-5">
                   <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">
-                    {DEMO_BROKER_NAME}
+                    {workspaceName}
                   </p>
                   <h2 className="mt-1 text-2xl font-semibold tracking-tight text-slate-900">
                     Sign in to your workspace
@@ -295,7 +362,7 @@ export default function LoginPage() {
                     label="Work email"
                     type="email"
                     autoComplete="email"
-                    placeholder="name@rexinsurance.in"
+                    placeholder="name@company.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     leadingIcon={<Mail size={16} />}
@@ -341,29 +408,11 @@ export default function LoginPage() {
                     </div>
                   )}
 
-                  <Button type="submit" size="lg" className="w-full">
-                    Continue to MFA
+                  <Button type="submit" size="lg" className="w-full" disabled={submitting}>
+                    {submitting ? "Checking credentials..." : "Continue to MFA"}
                     <ArrowRight size={16} />
                   </Button>
                 </form>
-
-                <div className="my-4 flex items-center gap-3">
-                  <span className="h-px flex-1 bg-slate-200" />
-                  <span className="text-[11px] font-medium uppercase tracking-wider text-slate-400">
-                    UI Preview
-                  </span>
-                  <span className="h-px flex-1 bg-slate-200" />
-                </div>
-
-                <Button
-                  type="button"
-                  variant="accent"
-                  size="lg"
-                  className="w-full"
-                  onClick={handlePreview}
-                >
-                  Preview as Rahul Sharma (RM)
-                </Button>
 
                 <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-4 text-xs text-slate-500">
                   <span>Need workspace access?</span>
@@ -428,11 +477,7 @@ export default function LoginPage() {
                       ))}
                     </div>
                     <p className="mt-2.5 text-xs text-slate-500">
-                      UI preview: enter any 6 digits (e.g.{" "}
-                      <span className="font-mono font-semibold text-slate-700">
-                        123456
-                      </span>
-                      ) to enter the workspace.
+                      Check the backend console for the 6-digit dev MFA code.
                     </p>
                   </div>
 
@@ -445,8 +490,8 @@ export default function LoginPage() {
                     </div>
                   )}
 
-                  <Button type="submit" size="lg" className="w-full">
-                    Verify and sign in
+                  <Button type="submit" size="lg" className="w-full" disabled={submitting}>
+                    {submitting ? "Verifying..." : "Verify and sign in"}
                     <ArrowRight size={16} />
                   </Button>
                 </form>
@@ -523,7 +568,7 @@ export default function LoginPage() {
                       label="Work email"
                       type="email"
                       autoComplete="email"
-                      placeholder="name@rexinsurance.in"
+                      placeholder="name@company.com"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       leadingIcon={<Mail size={16} />}
@@ -593,7 +638,7 @@ export default function LoginPage() {
                       label="Work email"
                       type="email"
                       autoComplete="email"
-                      placeholder="partner@rexinsurance.in"
+                      placeholder="partner@company.com"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       leadingIcon={<Mail size={16} />}

@@ -1,6 +1,7 @@
 import {
   createBrowserRouter,
   Navigate,
+  Outlet,
   RouterProvider,
 } from "react-router-dom";
 
@@ -16,8 +17,45 @@ import UsersRolesPage from "../pages/UsersRolesPage";
 import { ALL_NAV_ITEMS } from "./navigation";
 
 function RootRedirect() {
-  const { user } = useApp();
+  const { user, authLoading } = useApp();
+  if (authLoading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-canvas text-sm text-slate-500">
+        Checking workspace session...
+      </div>
+    );
+  }
   return <Navigate to={user ? "/dashboard" : "/login"} replace />;
+}
+
+function RequireAuth() {
+  const { user, authLoading } = useApp();
+  if (authLoading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-canvas text-sm text-slate-500">
+        Checking workspace session...
+      </div>
+    );
+  }
+  if (!user) {
+    return <Navigate to="/login" replace />;
+  }
+  return <Outlet />;
+}
+
+function RedirectIfAuthenticated() {
+  const { user, authLoading } = useApp();
+  if (authLoading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#f8fafc] text-sm text-slate-500">
+        Checking workspace session...
+      </div>
+    );
+  }
+  if (user) {
+    return <Navigate to="/dashboard" replace />;
+  }
+  return <LoginPage />;
 }
 
 const IMPLEMENTED_IDS = new Set([
@@ -36,16 +74,21 @@ const moduleRoutes = ALL_NAV_ITEMS.filter(
 
 const router = createBrowserRouter([
   { path: "/", element: <RootRedirect /> },
-  { path: "/login", element: <LoginPage /> },
+  { path: "/login", element: <RedirectIfAuthenticated /> },
   {
-    element: <DashboardLayout />,
+    element: <RequireAuth />,
     children: [
-      { path: "dashboard", element: <DashboardPage /> },
-      { path: "platform/brokers", element: <PlatformBrokersPage /> },
-      { path: "settings/team", element: <TeamHierarchyPage /> },
-      { path: "settings/users", element: <UsersRolesPage /> },
-      ...moduleRoutes,
-      { path: "*", element: <NotFoundPage /> },
+      {
+        element: <DashboardLayout />,
+        children: [
+          { path: "dashboard", element: <DashboardPage /> },
+          { path: "platform/brokers", element: <PlatformBrokersPage /> },
+          { path: "settings/team", element: <TeamHierarchyPage /> },
+          { path: "settings/users", element: <UsersRolesPage /> },
+          ...moduleRoutes,
+          { path: "*", element: <NotFoundPage /> },
+        ],
+      },
     ],
   },
 ]);

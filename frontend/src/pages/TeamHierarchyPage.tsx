@@ -10,7 +10,7 @@ import {
   Network,
   Users,
 } from "lucide-react";
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 
 import PageHeader from "../components/PageHeader";
 import Avatar from "../components/ui/Avatar";
@@ -26,103 +26,15 @@ import {
 import Modal from "../components/ui/Modal";
 import SelectField from "../components/ui/SelectField";
 import TextField from "../components/ui/TextField";
-
-type AccessScope = "Company" | "Branch" | "Team" | "Own";
-
-interface OrgNode {
-  id: string;
-  name: string;
-  email: string;
-  roleTitle: string;
-  accessScope: AccessScope;
-  parentId: string | null;
-  openCases: number;
-}
-
-interface PendingTransfer {
-  id: string;
-  nodeId: string;
-  memberName: string;
-  fromParent: string;
-  toParentId: string;
-  toParentName: string;
-  effectiveDate: string;
-  affectedCount: number;
-  openCasesAction: "retain" | "reassign";
-  state: "pending" | "approved" | "rejected";
-}
-
-const INITIAL_NODES: OrgNode[] = [
-  {
-    id: "n1",
-    name: "Vikram Mehta",
-    email: "vikram@rexinsurance.in",
-    roleTitle: "Regional Lead",
-    accessScope: "Branch",
-    parentId: null,
-    openCases: 2,
-  },
-  {
-    id: "n2",
-    name: "Rahul Sharma",
-    email: "rahul@rexinsurance.in",
-    roleTitle: "RM 01",
-    accessScope: "Team",
-    parentId: "n1",
-    openCases: 8,
-  },
-  {
-    id: "n3",
-    name: "Ananya Verma",
-    email: "ananya@rexinsurance.in",
-    roleTitle: "RM 02",
-    accessScope: "Team",
-    parentId: "n1",
-    openCases: 5,
-  },
-  {
-    id: "n4",
-    name: "Kiran Desai",
-    email: "kiran@rexinsurance.in",
-    roleTitle: "Agent 01",
-    accessScope: "Own",
-    parentId: "n2",
-    openCases: 3,
-  },
-  {
-    id: "n5",
-    name: "Neha Kulkarni",
-    email: "neha@rexinsurance.in",
-    roleTitle: "Agent 02",
-    accessScope: "Own",
-    parentId: "n3",
-    openCases: 4,
-  },
-  {
-    id: "n6",
-    name: "Suresh Nair",
-    email: "suresh@rexinsurance.in",
-    roleTitle: "Sub-agent 01",
-    accessScope: "Own",
-    parentId: "n4",
-    openCases: 1,
-  },
-];
-
-const INITIAL_TRANSFERS: PendingTransfer[] = [
-  {
-    id: "tr1",
-    nodeId: "n4",
-    memberName: "Kiran Desai",
-    fromParent: "Rahul Sharma (RM 01)",
-    toParentId: "n3",
-    toParentName: "Ananya Verma (RM 02)",
-    effectiveDate: "2027-01-01",
-    affectedCount: 2,
-    openCasesAction: "retain",
-    state: "pending",
-  },
-];
+import { useApp } from "../context/AppContext";
+import {
+  decideOrgTransferV2,
+  fetchOrgTreeV2,
+  requestOrgTransferV2,
+  type AccessScope,
+  type OrgNode,
+  type PendingTransfer,
+} from "../services/org.service";
 
 const SCOPE_TONE: Record<AccessScope, BadgeTone> = {
   Company: "accent",
@@ -147,22 +59,50 @@ function getDescendantIds(nodes: OrgNode[], rootId: string): Set<string> {
 }
 
 export default function TeamHierarchyPage() {
-  const [nodes, setNodes] = useState<OrgNode[]>(INITIAL_NODES);
-  const [treeVersion, setTreeVersion] = useState(4);
-  const [transfers, setTransfers] = useState<PendingTransfer[]>(INITIAL_TRANSFERS);
+  const { user } = useApp();
+  const [nodes, setNodes] = useState<OrgNode[]>([]);
+  const [treeVersion, setTreeVersion] = useState(1);
+  const [transfers, setTransfers] = useState<PendingTransfer[]>([]);
+  const [loading, setLoading] = useState(true);
   const [viewMode, setViewMode] = useState<"table" | "tree">("table");
-  const [expanded, setExpanded] = useState<Record<string, boolean>>({
-    n1: true,
-    n2: true,
-    n3: true,
-    n4: true,
-  });
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [toast, setToast] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    fetchOrgTreeV2()
+      .then((res) => {
+        if (!active) return;
+        setNodes(res.nodes);
+        setTreeVersion(res.version);
+        setTransfers(res.pendingTransfers);
+        const exp: Record<string, boolean> = {};
+        res.nodes.forEach((n) => {
+          exp[n.id] = true;
+        });
+        setExpanded(exp);
+      })
+      .catch((err) => {
+        if (active) {
+          setToast(
+            err instanceof Error ? err.message : "Could not load org tree."
+          );
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Move modal state
   const [moveTarget, setMoveTarget] = useState<OrgNode | null>(null);
   const [newParentId, setNewParentId] = useState("");
-  const [effectiveDate, setEffectiveDate] = useState("2027-01-01");
+  const [effectiveDate, setEffectiveDate] = useState(() =>
+    new Date().toISOString().slice(0, 10)
+  );
   const [openCasesAction, setOpenCasesAction] = useState<"retain" | "reassign">(
     "retain"
   );
@@ -200,7 +140,7 @@ export default function TeamHierarchyPage() {
         !getDescendantIds(nodes, node.id).has(n.id)
     );
     setNewParentId(firstValid?.id ?? "");
-    setEffectiveDate("2027-01-01");
+    setEffectiveDate(new Date().toISOString().slice(0, 10));
     setOpenCasesAction("retain");
     setMoveError(null);
   }
@@ -226,7 +166,7 @@ export default function TeamHierarchyPage() {
     return { descendants: descIds.size, openCases: cases };
   }, [moveTarget, nodes, nodeById]);
 
-  function handleMoveSubmit(e: FormEvent) {
+  async function handleMoveSubmit(e: FormEvent) {
     e.preventDefault();
     if (!moveTarget) return;
     if (!newParentId) {
@@ -238,58 +178,64 @@ export default function TeamHierarchyPage() {
       return;
     }
 
-    const fromNode = moveTarget.parentId
-      ? nodeById.get(moveTarget.parentId)
-      : undefined;
-    const toNode = nodeById.get(newParentId);
-    if (!toNode) return;
-
-    const transfer: PendingTransfer = {
-      id: `tr${transfers.length + 1}`,
-      nodeId: moveTarget.id,
-      memberName: moveTarget.name,
-      fromParent: fromNode
-        ? `${fromNode.name} (${fromNode.roleTitle})`
-        : "Root",
-      toParentId: toNode.id,
-      toParentName: `${toNode.name} (${toNode.roleTitle})`,
-      effectiveDate,
-      affectedCount: moveImpact.descendants + 1,
-      openCasesAction,
-      state: "pending",
-    };
-
-    setTransfers((prev) => [transfer, ...prev]);
-    setMoveTarget(null);
-    showToast(
-      `Transfer request queued for ${moveTarget.name} → ${toNode.name}. Awaiting independent admin approval.`
-    );
+    try {
+      const created = await requestOrgTransferV2(user?.csrf ?? "", {
+        nodeId: moveTarget.id,
+        parentId: newParentId,
+        effectiveDate,
+        openCasesAction,
+      });
+      setTransfers((prev) => [created, ...prev]);
+      setMoveTarget(null);
+      showToast(
+        `Transfer request queued for ${created.memberName} → ${created.toParentName}.`
+      );
+    } catch (err) {
+      setMoveError(
+        err instanceof Error ? err.message : "Could not request transfer."
+      );
+    }
   }
 
-  function handleApproveTransfer(transfer: PendingTransfer) {
-    setNodes((prev) =>
-      prev.map((n) =>
-        n.id === transfer.nodeId ? { ...n, parentId: transfer.toParentId } : n
-      )
-    );
-    setTransfers((prev) =>
-      prev.map((t) =>
-        t.id === transfer.id ? { ...t, state: "approved" } : t
-      )
-    );
-    setTreeVersion((v) => v + 1);
-    showToast(
-      `Approved. Tree version bumped to v${treeVersion + 1}. Original seller history preserved.`
-    );
+  async function handleApproveTransfer(transfer: PendingTransfer) {
+    try {
+      const res = await decideOrgTransferV2(
+        user?.csrf ?? "",
+        transfer.id,
+        "approve"
+      );
+      setNodes((prev) =>
+        prev.map((n) =>
+          n.id === transfer.nodeId ? { ...n, parentId: transfer.toParentId } : n
+        )
+      );
+      setTransfers((prev) =>
+        prev.map((t) =>
+          t.id === transfer.id ? { ...t, state: "approved" } : t
+        )
+      );
+      const nextVer = res.treeVersion ?? treeVersion + 1;
+      setTreeVersion(nextVer);
+      showToast(
+        `Approved. Tree version bumped to v${nextVer}. Original seller history preserved.`
+      );
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Approval failed.");
+    }
   }
 
-  function handleRejectTransfer(transfer: PendingTransfer) {
-    setTransfers((prev) =>
-      prev.map((t) =>
-        t.id === transfer.id ? { ...t, state: "rejected" } : t
-      )
-    );
-    showToast(`Transfer for ${transfer.memberName} rejected.`);
+  async function handleRejectTransfer(transfer: PendingTransfer) {
+    try {
+      await decideOrgTransferV2(user?.csrf ?? "", transfer.id, "reject");
+      setTransfers((prev) =>
+        prev.map((t) =>
+          t.id === transfer.id ? { ...t, state: "rejected" } : t
+        )
+      );
+      showToast(`Transfer for ${transfer.memberName} rejected.`);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Rejection failed.");
+    }
   }
 
   function renderTreeBranch(parentId: string | null, depth = 0) {
@@ -493,7 +439,11 @@ export default function TeamHierarchyPage() {
           </div>
         </CardHeader>
 
-        {viewMode === "table" ? (
+        {loading ? (
+          <CardContent className="py-10 text-center text-xs text-slate-500">
+            Loading reporting hierarchy...
+          </CardContent>
+        ) : viewMode === "table" ? (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[680px] text-left text-sm">
               <thead>

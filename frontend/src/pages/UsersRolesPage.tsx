@@ -7,7 +7,7 @@ import {
   ShieldCheck,
   UserCog,
 } from "lucide-react";
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 
 import PageHeader from "../components/PageHeader";
 import Avatar from "../components/ui/Avatar";
@@ -15,6 +15,7 @@ import Badge, { type BadgeTone } from "../components/ui/Badge";
 import Button from "../components/ui/Button";
 import {
   Card,
+  CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
@@ -22,70 +23,15 @@ import {
 import Modal from "../components/ui/Modal";
 import SelectField from "../components/ui/SelectField";
 import TextField from "../components/ui/TextField";
-
-interface MemberRecord {
-  id: string;
-  name: string;
-  email: string;
-  role: string;
-  scope: "Company" | "Branch" | "Team" | "Own";
-  mfa: "enabled" | "pending";
-  state: "active" | "invited";
-  lastActive: string;
-}
-
-const INITIAL_MEMBERS: MemberRecord[] = [
-  {
-    id: "u1",
-    name: "Vikram Mehta",
-    email: "vikram@rexinsurance.in",
-    role: "Broker Super Admin",
-    scope: "Company",
-    mfa: "enabled",
-    state: "active",
-    lastActive: "2 min ago",
-  },
-  {
-    id: "u2",
-    name: "Rahul Sharma",
-    email: "rahul@rexinsurance.in",
-    role: "Relationship Manager",
-    scope: "Team",
-    mfa: "enabled",
-    state: "active",
-    lastActive: "Online",
-  },
-  {
-    id: "u3",
-    name: "Kiran Desai",
-    email: "kiran@rexinsurance.in",
-    role: "Agent / POSP",
-    scope: "Own",
-    mfa: "enabled",
-    state: "active",
-    lastActive: "1 hr ago",
-  },
-  {
-    id: "u4",
-    name: "Priya Menon",
-    email: "priya@rexinsurance.in",
-    role: "Backend / MIS",
-    scope: "Branch",
-    mfa: "enabled",
-    state: "active",
-    lastActive: "18 min ago",
-  },
-  {
-    id: "u5",
-    name: "Arjun Rao",
-    email: "arjun@rexinsurance.in",
-    role: "Accounts",
-    scope: "Company",
-    mfa: "pending",
-    state: "invited",
-    lastActive: "Invite sent",
-  },
-];
+import { useApp } from "../context/AppContext";
+import {
+  decideAccessRequestV2,
+  fetchAccessRequestsV2,
+  fetchMembershipsV2,
+  inviteMemberV2,
+  type AccessRequestRecord,
+  type MemberRecord,
+} from "../services/org.service";
 
 const ROLE_MATRIX = [
   {
@@ -153,7 +99,10 @@ function cellTone(value: string): BadgeTone {
 }
 
 export default function UsersRolesPage() {
-  const [members, setMembers] = useState<MemberRecord[]>(INITIAL_MEMBERS);
+  const { user } = useApp();
+  const [members, setMembers] = useState<MemberRecord[]>([]);
+  const [accessRequests, setAccessRequests] = useState<AccessRequestRecord[]>([]);
+  const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<"members" | "matrix">("members");
   const [search, setSearch] = useState("");
   const [inviteOpen, setInviteOpen] = useState(false);
@@ -162,6 +111,32 @@ export default function UsersRolesPage() {
   const [newScope, setNewScope] = useState<MemberRecord["scope"]>("Team");
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([
+      fetchMembershipsV2(),
+      fetchAccessRequestsV2().catch(() => ({ items: [] })),
+    ])
+      .then(([memRes, reqRes]) => {
+        if (!active) return;
+        setMembers(memRes.items);
+        setAccessRequests(reqRes.items);
+      })
+      .catch((err) => {
+        if (active) {
+          setToast(
+            err instanceof Error ? err.message : "Could not load members."
+          );
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -174,47 +149,49 @@ export default function UsersRolesPage() {
     );
   }, [members, search]);
 
-  function handleInvite(e: FormEvent) {
+  async function handleInvite(e: FormEvent) {
     e.preventDefault();
     if (!newEmail.trim() || !newEmail.includes("@")) {
       setError("Enter a valid work email address.");
       return;
     }
 
-    const roleLabelMap: Record<string, string> = {
-      rm: "Relationship Manager",
-      agent: "Agent / POSP",
-      sub_agent: "Sub-agent",
-      backend: "Backend / MIS",
-      accounts: "Accounts",
-    };
-
-    const namePart = newEmail.split("@")[0].replace(/[._-]+/g, " ");
-    const displayName = namePart
-      .split(" ")
-      .filter(Boolean)
-      .map((s) => s[0].toUpperCase() + s.slice(1))
-      .join(" ");
-
-    setMembers((prev) => [
-      {
-        id: `u${prev.length + 1}`,
-        name: displayName || newEmail,
+    try {
+      const created = await inviteMemberV2(user?.csrf ?? "", {
         email: newEmail.trim(),
-        role: roleLabelMap[newRole] ?? "Member",
+        role: newRole,
         scope: newScope,
-        mfa: "pending",
-        state: "invited",
-        lastActive: "Invite sent",
-      },
-      ...prev,
-    ]);
+      });
 
-    setInviteOpen(false);
-    setNewEmail("");
-    setError(null);
-    setToast(`Invitation issued to ${newEmail.trim()} (POST /v2/memberships).`);
-    window.setTimeout(() => setToast(null), 3500);
+      setMembers((prev) => [created, ...prev]);
+      setInviteOpen(false);
+      setNewEmail("");
+      setError(null);
+      setToast(`Invitation issued to ${created.email} (POST /v2/memberships).`);
+      window.setTimeout(() => setToast(null), 3500);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Could not send invitation."
+      );
+    }
+  }
+
+  async function handleDecision(id: string, decision: "approve" | "reject") {
+    try {
+      const res = await decideAccessRequestV2(user?.csrf ?? "", id, decision);
+      setAccessRequests((prev) => prev.filter((r) => r.id !== id));
+      if (res.membership) {
+        setMembers((prev) => [res.membership!, ...prev]);
+      }
+      setToast(
+        decision === "approve"
+          ? "Access request approved and invitation issued."
+          : "Access request rejected."
+      );
+      window.setTimeout(() => setToast(null), 3500);
+    } catch (err) {
+      setToast(err instanceof Error ? err.message : "Action failed.");
+    }
   }
 
   return (
@@ -273,7 +250,56 @@ export default function UsersRolesPage() {
       </div>
 
       {tab === "members" ? (
-        <Card>
+        <div className="space-y-6">
+          {accessRequests.length > 0 && (
+            <Card>
+              <CardHeader className="border-b border-slate-100 pb-4 dark:border-slate-800">
+                <div>
+                  <CardTitle>Pending access requests</CardTitle>
+                  <CardDescription>
+                    Submitted from the login page. Approve to issue a single-use
+                    workspace invite.
+                  </CardDescription>
+                </div>
+                <Badge tone="warning">{accessRequests.length} pending</Badge>
+              </CardHeader>
+              <CardContent className="space-y-3 pt-4">
+                {accessRequests.map((req) => (
+                  <div
+                    key={req.id}
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200/80 bg-amber-50/40 px-4 py-3 dark:border-amber-500/30 dark:bg-amber-500/10"
+                  >
+                    <div>
+                      <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                        {req.email}
+                      </p>
+                      <p className="text-xs text-slate-500 dark:text-slate-400">
+                        Requested role:{" "}
+                        <span className="font-medium">{req.role}</span>
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => handleDecision(req.id, "reject")}
+                      >
+                        Reject
+                      </Button>
+                      <Button
+                        size="sm"
+                        onClick={() => handleDecision(req.id, "approve")}
+                      >
+                        Approve &amp; invite
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
+          )}
+
+          <Card>
           <CardHeader className="flex-col gap-3 border-b border-slate-100 pb-5 sm:flex-row sm:items-center sm:justify-between dark:border-slate-800">
             <div>
               <CardTitle>Broker memberships</CardTitle>
@@ -295,6 +321,11 @@ export default function UsersRolesPage() {
               />
             </div>
           </CardHeader>
+          {loading ? (
+            <div className="py-10 text-center text-xs text-slate-500">
+              Loading broker memberships...
+            </div>
+          ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[700px] text-left text-sm">
               <thead>
@@ -355,7 +386,9 @@ export default function UsersRolesPage() {
               </tbody>
             </table>
           </div>
+          )}
         </Card>
+        </div>
       ) : (
         <Card>
           <CardHeader className="border-b border-slate-100 pb-5 dark:border-slate-800">
@@ -430,7 +463,7 @@ export default function UsersRolesPage() {
           <TextField
             label="Work email"
             type="email"
-            placeholder="member@rexinsurance.in"
+            placeholder="member@company.com"
             value={newEmail}
             onChange={(e) => setNewEmail(e.target.value)}
             leadingIcon={<Mail size={16} />}

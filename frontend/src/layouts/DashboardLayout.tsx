@@ -7,12 +7,13 @@ import ThemeToggle from "../components/ThemeToggle";
 import Avatar from "../components/ui/Avatar";
 import Badge from "../components/ui/Badge";
 import { useApp } from "../context/AppContext";
+import { logoutV2 } from "../services/auth.service";
 import { ALL_NAV_ITEMS, NAV_GROUPS } from "../routes/navigation";
 import { cn } from "../utils/cn";
-import { DEMO_BROKER_NAME } from "../utils/constants";
+import { APP_NAME } from "../utils/constants";
 
 export default function DashboardLayout() {
-  const { user, setUser, isPreview } = useApp();
+  const { user, setUser } = useApp();
   const [mobileOpen, setMobileOpen] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
@@ -25,7 +26,14 @@ export default function DashboardLayout() {
     location.pathname.startsWith(item.path)
   );
 
-  function handleSignOut() {
+  async function handleSignOut() {
+    if (user?.csrf) {
+      try {
+        await logoutV2(user.csrf);
+      } catch {
+        // Clear local state regardless
+      }
+    }
     setUser(null);
     navigate("/login");
   }
@@ -50,7 +58,7 @@ export default function DashboardLayout() {
             Broker Workspace
           </p>
           <p className="mt-0.5 truncate text-xs font-semibold text-white">
-            {DEMO_BROKER_NAME}
+            {user?.brokerName ?? APP_NAME}
           </p>
         </div>
       </div>
@@ -174,9 +182,6 @@ export default function DashboardLayout() {
                 <Badge tone="neutral" className="hidden sm:inline-flex">
                   {activeNav.phase}
                 </Badge>
-              )}
-              {isPreview && (
-                <Badge tone="accent">Preview Mode</Badge>
               )}
             </div>
           </div>

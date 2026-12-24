@@ -11,7 +11,7 @@ import {
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 
 import PageHeader from "../components/PageHeader";
 import Badge, { type BadgeTone } from "../components/ui/Badge";
@@ -27,66 +27,14 @@ import EmptyState from "../components/ui/EmptyState";
 import Modal from "../components/ui/Modal";
 import SelectField from "../components/ui/SelectField";
 import TextField from "../components/ui/TextField";
-
-type BrokerStatus = "active" | "invited" | "assigned" | "suspended";
-
-interface BrokerRecord {
-  id: string;
-  name: string;
-  slug: string;
-  plan: "Pilot" | "Starter" | "Growth";
-  aiUnits: number;
-  vehicleUnits: number;
-  adminEmail: string;
-  status: BrokerStatus;
-  inviteExpires?: string;
-  suspendedReason?: string;
-}
-
-const INITIAL_BROKERS: BrokerRecord[] = [
-  {
-    id: "b1",
-    name: "Rex Insurance Brokers",
-    slug: "rex",
-    plan: "Pilot",
-    aiUnits: 120,
-    vehicleUnits: 45,
-    adminEmail: "admin@rexinsurance.in",
-    status: "active",
-  },
-  {
-    id: "b2",
-    name: "Apex Shield Agency",
-    slug: "apex-shield",
-    plan: "Starter",
-    aiUnits: 50,
-    vehicleUnits: 20,
-    adminEmail: "ops@apexshield.example",
-    status: "invited",
-    inviteExpires: "29 Dec 2026",
-  },
-  {
-    id: "b3",
-    name: "Meridian Risk Partners",
-    slug: "meridian",
-    plan: "Growth",
-    aiUnits: 240,
-    vehicleUnits: 90,
-    adminEmail: "owner@meridianrisk.example",
-    status: "assigned",
-  },
-  {
-    id: "b4",
-    name: "Deccan Broking Co.",
-    slug: "deccan",
-    plan: "Starter",
-    aiUnits: 12,
-    vehicleUnits: 4,
-    adminEmail: "lead@deccanbroking.example",
-    status: "suspended",
-    suspendedReason: "Owner requested temporary workspace pause during audit.",
-  },
-];
+import { useApp } from "../context/AppContext";
+import {
+  createBrokerV2,
+  fetchBrokersV2,
+  updateBrokerStateV2,
+  type BrokerRecord,
+  type BrokerStatus,
+} from "../services/org.service";
 
 const STATUS_META: Record<BrokerStatus, { label: string; tone: BadgeTone }> = {
   active: { label: "Active", tone: "success" },
@@ -106,10 +54,33 @@ function slugify(value: string): string {
 }
 
 export default function PlatformBrokersPage() {
-  const [brokers, setBrokers] = useState<BrokerRecord[]>(INITIAL_BROKERS);
+  const { user } = useApp();
+  const [brokers, setBrokers] = useState<BrokerRecord[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [toast, setToast] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    fetchBrokersV2()
+      .then((res) => {
+        if (active) setBrokers(res.items);
+      })
+      .catch((err) => {
+        if (active)
+          setLoadError(
+            err instanceof Error ? err.message : "Could not load brokers."
+          );
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Invite broker modal
   const [inviteOpen, setInviteOpen] = useState(false);
@@ -172,7 +143,7 @@ export default function PlatformBrokersPage() {
     setInviteOpen(true);
   }
 
-  function handleInviteSubmit(e: FormEvent) {
+  async function handleInviteSubmit(e: FormEvent) {
     e.preventDefault();
     const cleanedSlug = slugify(newSlug || newName);
 
@@ -197,23 +168,26 @@ export default function PlatformBrokersPage() {
       return;
     }
 
-    const record: BrokerRecord = {
-      id: `b${brokers.length + 1}`,
-      name: newName.trim(),
-      slug: cleanedSlug,
-      plan: newPlan,
-      aiUnits: Math.max(0, Number(newAiUnits) || 0),
-      vehicleUnits: Math.max(0, Number(newVehicleUnits) || 0),
-      adminEmail: newAdminEmail.trim(),
-      status: "invited",
-      inviteExpires: "30 Dec 2026",
-    };
+    try {
+      const record = await createBrokerV2(user?.csrf ?? "", {
+        name: newName.trim(),
+        slug: cleanedSlug,
+        plan: newPlan,
+        aiUnits: Math.max(0, Number(newAiUnits) || 0),
+        vehicleUnits: Math.max(0, Number(newVehicleUnits) || 0),
+        adminEmail: newAdminEmail.trim(),
+      });
 
-    setBrokers((prev) => [record, ...prev]);
-    setInviteOpen(false);
-    showToast(
-      `Invitation sent to ${record.adminEmail} for ${record.slug}.advancerex.com`
-    );
+      setBrokers((prev) => [record, ...prev]);
+      setInviteOpen(false);
+      showToast(
+        `Invitation sent to ${record.adminEmail} for ${record.slug}.advancerex.com`
+      );
+    } catch (err) {
+      setInviteError(
+        err instanceof Error ? err.message : "Could not create broker."
+      );
+    }
   }
 
   function handleResendInvite(broker: BrokerRecord) {
@@ -229,7 +203,7 @@ export default function PlatformBrokersPage() {
     setSuspendError(null);
   }
 
-  function handleSuspendSubmit(e: FormEvent) {
+  async function handleSuspendSubmit(e: FormEvent) {
     e.preventDefault();
     if (!suspendTarget) return;
     if (!suspendReason.trim()) {
@@ -241,26 +215,43 @@ export default function PlatformBrokersPage() {
       return;
     }
 
-    setBrokers((prev) =>
-      prev.map((b) =>
-        b.id === suspendTarget.id
-          ? { ...b, status: "suspended", suspendedReason: suspendReason.trim() }
-          : b
-      )
-    );
-    showToast(`${suspendTarget.name} suspended. Sessions revoked.`);
-    setSuspendTarget(null);
+    try {
+      await updateBrokerStateV2(user?.csrf ?? "", suspendTarget.id, {
+        state: "suspended",
+        reason: suspendReason.trim(),
+      });
+      setBrokers((prev) =>
+        prev.map((b) =>
+          b.id === suspendTarget.id
+            ? { ...b, status: "suspended", suspendedReason: suspendReason.trim() }
+            : b
+        )
+      );
+      showToast(`${suspendTarget.name} suspended. Sessions revoked.`);
+      setSuspendTarget(null);
+    } catch (err) {
+      setSuspendError(
+        err instanceof Error ? err.message : "Could not suspend broker."
+      );
+    }
   }
 
-  function handleReactivate(broker: BrokerRecord) {
-    setBrokers((prev) =>
-      prev.map((b) =>
-        b.id === broker.id
-          ? { ...b, status: "active", suspendedReason: undefined }
-          : b
-      )
-    );
-    showToast(`${broker.name} reactivated.`);
+  async function handleReactivate(broker: BrokerRecord) {
+    try {
+      await updateBrokerStateV2(user?.csrf ?? "", broker.id, {
+        state: "active",
+      });
+      setBrokers((prev) =>
+        prev.map((b) =>
+          b.id === broker.id
+            ? { ...b, status: "active", suspendedReason: undefined }
+            : b
+        )
+      );
+      showToast(`${broker.name} reactivated.`);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Could not reactivate.");
+    }
   }
 
   return (
@@ -393,7 +384,15 @@ export default function PlatformBrokersPage() {
           </div>
         </CardHeader>
 
-        {filtered.length === 0 ? (
+        {loading ? (
+          <CardContent className="py-10 text-center text-xs text-slate-500">
+            Loading broker workspaces...
+          </CardContent>
+        ) : loadError ? (
+          <CardContent className="py-10 text-center text-xs text-rose-600">
+            {loadError}
+          </CardContent>
+        ) : filtered.length === 0 ? (
           <CardContent>
             <EmptyState
               icon={Building2}
