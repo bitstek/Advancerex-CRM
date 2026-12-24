@@ -6,10 +6,19 @@ if (!Number.isInteger(port) || port <= 0) {
   throw new Error(`Invalid PORT value: ${process.env.PORT}`);
 }
 
+const nodeEnv = process.env.NODE_ENV ?? "development";
+
 export const env = {
-  nodeEnv: process.env.NODE_ENV ?? "development",
+  nodeEnv,
   port,
   corsOrigin: process.env.CORS_ORIGIN ?? "http://localhost:5173",
   mongodbUri: process.env.MONGODB_URI?.trim() ?? "",
   mongodbDbName: process.env.MONGODB_DB_NAME?.trim() || "advancerex",
+  defaultBrokerSlug: (process.env.DEFAULT_BROKER_SLUG?.trim() || "rex").toLowerCase(),
+  sessionCookieName: process.env.SESSION_COOKIE_NAME?.trim() || "advx_session",
+  sessionTtlHours: Number(process.env.SESSION_TTL_HOURS ?? 24),
+  mfaChallengeTtlSeconds: Number(process.env.MFA_CHALLENGE_TTL_SECONDS ?? 300),
+  cookieSecure: process.env.COOKIE_SECURE
+    ? process.env.COOKIE_SECURE === "true"
+    : nodeEnv === "production",
 } as const;

@@ -35,6 +35,54 @@ export async function ensureIndexes(db: Db): Promise<void> {
         { brokerId: 1, treeVersion: 1, ancestorIds: 1 },
         { name: "ix_org_nodes_broker_tree_ancestors" }
       ),
+    db
+      .collection(COLLECTIONS.sessions)
+      .createIndex(
+        { tokenHash: 1 },
+        { unique: true, name: "ux_sessions_token_hash" }
+      ),
+    db
+      .collection(COLLECTIONS.sessions)
+      .createIndex(
+        { expiresAt: 1 },
+        { expireAfterSeconds: 0, name: "ttl_sessions_expires" }
+      ),
+    db
+      .collection(COLLECTIONS.authChallenges)
+      .createIndex(
+        { expiresAt: 1 },
+        { expireAfterSeconds: 0, name: "ttl_auth_challenges_expires" }
+      ),
+    db
+      .collection(COLLECTIONS.accessRequests)
+      .createIndex(
+        { brokerId: 1, email: 1, state: 1 },
+        { name: "ix_access_requests_broker_email_state" }
+      ),
+    db
+      .collection(COLLECTIONS.invites)
+      .createIndex(
+        { tokenHash: 1 },
+        { unique: true, name: "ux_invites_token_hash" }
+      ),
+    db
+      .collection(COLLECTIONS.orgTransfers)
+      .createIndex(
+        { brokerId: 1, state: 1, createdAt: -1 },
+        { name: "ix_org_transfers_broker_state" }
+      ),
+    db
+      .collection(COLLECTIONS.masters)
+      .createIndex(
+        { brokerId: 1, type: 1, active: 1 },
+        { name: "ix_masters_broker_type_active" }
+      ),
+    db
+      .collection(COLLECTIONS.targets)
+      .createIndex(
+        { brokerId: 1, memberId: 1, month: 1, product: 1 },
+        { unique: true, name: "ux_targets_broker_member_month_product" }
+      ),
 
     // Sales
     db

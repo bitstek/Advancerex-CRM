@@ -16,6 +16,14 @@ export const COLLECTIONS = {
   roles: "roles",
   orgNodes: "orgNodes",
   treeVersions: "treeVersions",
+  orgTransfers: "orgTransfers",
+  invites: "invites",
+  masters: "masters",
+  targets: "targets",
+  sessions: "sessions",
+  authChallenges: "authChallenges",
+  accessRequests: "accessRequests",
+  passwordResets: "passwordResets",
 
   // Sales
   customers: "customers",

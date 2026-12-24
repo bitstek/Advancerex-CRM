@@ -12,16 +12,16 @@ import customersRoutes from "./modules/customers/customers.routes.js";
 import documentsRoutes from "./modules/documents/documents.routes.js";
 import financeRoutes from "./modules/finance/finance.routes.js";
 import leadsRoutes from "./modules/leads/leads.routes.js";
-import organisationRoutes from "./modules/organisation/organisation.routes.js";
+import organisationRoutes, { v2OrganisationRouter } from "./modules/organisation/organisation.routes.js";
 import paymentsRoutes from "./modules/payments/payments.routes.js";
 import policiesRoutes from "./modules/policies/policies.routes.js";
 import quotationsRoutes from "./modules/quotations/quotations.routes.js";
 import renewalsRoutes from "./modules/renewals/renewals.routes.js";
 import reportsRoutes from "./modules/reports/reports.routes.js";
-import usersRoutes from "./modules/users/users.routes.js";
+import usersRoutes, { v2UsersRouter } from "./modules/users/users.routes.js";
 import walletsRoutes from "./modules/wallets/wallets.routes.js";
-import brokersRoutes from "./modules/brokers/brokers.routes.js";
-import authRoutes from "./modules/auth/auth.routes.js";
+import brokersRoutes, { v2BrokersRouter } from "./modules/brokers/brokers.routes.js";
+import authRoutes, { v2AuthRouter } from "./modules/auth/auth.routes.js";
 
 const app = express();
 
@@ -31,6 +31,7 @@ app.use(
       .split(",")
       .map((origin) => origin.trim())
       .filter(Boolean),
+    credentials: true,
   })
 );
 app.use(express.json());
@@ -71,6 +72,12 @@ const moduleRoutes = {
 for (const [name, router] of Object.entries(moduleRoutes)) {
   app.use(`/api/${name}`, router);
 }
+
+// V2 API surface (Section 14)
+app.use("/v2", v2AuthRouter);
+app.use("/v2", v2BrokersRouter);
+app.use("/v2", v2UsersRouter);
+app.use("/v2", v2OrganisationRouter);
 
 app.use(notFoundMiddleware);
 app.use(errorMiddleware);

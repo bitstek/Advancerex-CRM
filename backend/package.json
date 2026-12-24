@@ -8,7 +8,8 @@
     "dev": "tsx watch src/server.ts",
     "build": "tsc",
     "start": "node dist/server.js",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "seed:phase3": "tsx src/scripts/seed-phase3.ts"
   },
   "dependencies": {
     "cors": "^2.8.6",
