@@ -8,10 +8,13 @@ import {
 import { useApp } from "../context/AppContext";
 import DashboardLayout from "../layouts/DashboardLayout";
 import DashboardPage from "../pages/DashboardPage";
+import CustomersPage from "../pages/CustomersPage";
+import LeadsPage from "../pages/LeadsPage";
 import LoginPage from "../pages/LoginPage";
 import ModulePlaceholderPage from "../pages/ModulePlaceholderPage";
 import NotFoundPage from "../pages/NotFoundPage";
 import PlatformBrokersPage from "../pages/PlatformBrokersPage";
+import QuotationsPage from "../pages/QuotationsPage";
 import TeamHierarchyPage from "../pages/TeamHierarchyPage";
 import UsersRolesPage from "../pages/UsersRolesPage";
 import { ALL_NAV_ITEMS } from "./navigation";
@@ -60,6 +63,9 @@ function RedirectIfAuthenticated() {
 
 const IMPLEMENTED_IDS = new Set([
   "dashboard",
+  "customers",
+  "leads",
+  "quotations",
   "platform-brokers",
   "team",
   "users",
@@ -82,6 +88,9 @@ const router = createBrowserRouter([
         element: <DashboardLayout />,
         children: [
           { path: "dashboard", element: <DashboardPage /> },
+          { path: "customers", element: <CustomersPage /> },
+          { path: "leads", element: <LeadsPage /> },
+          { path: "quotations", element: <QuotationsPage /> },
           { path: "platform/brokers", element: <PlatformBrokersPage /> },
           { path: "settings/team", element: <TeamHierarchyPage /> },
           { path: "settings/users", element: <UsersRolesPage /> },

@@ -64,7 +64,6 @@ export const NAV_GROUPS: NavGroup[] = [
         label: "Leads",
         path: "/leads",
         icon: UserPlus,
-        badge: "4",
         phase: "Phase 5",
       },
       {
@@ -85,7 +84,6 @@ export const NAV_GROUPS: NavGroup[] = [
         label: "Issuance Queue",
         path: "/issuance",
         icon: ClipboardCheck,
-        badge: "3",
         phase: "Phase 8",
       },
       {

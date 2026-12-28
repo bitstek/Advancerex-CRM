@@ -24,7 +24,6 @@ import {
   CardTitle,
 } from "../components/ui/Card";
 import EmptyState from "../components/ui/EmptyState";
-import { useBackendHealth } from "../hooks/useBackendHealth";
 import { cn } from "../utils/cn";
 import { formatCompactCurrency, formatCurrency, formatLongDate } from "../utils/format";
 
@@ -82,7 +81,6 @@ const FOLLOW_UPS = [
 export default function DashboardPage() {
   const [product, setProduct] = useState<ProductLine>("all");
   const [viewState, setViewState] = useState<ViewState>("ready");
-  const health = useBackendHealth();
 
   const visibleTargets =
     product === "all"
@@ -101,29 +99,12 @@ export default function DashboardPage() {
         title="Performance & Inbox"
         description="Issue-date basis for December 2026. Team net premium is tracked separately from RM target contribution."
         actions={
-          <>
-            <div className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-900">
-              <span
-                className={cn(
-                  "h-2 w-2 rounded-full",
-                  health.status === "online"
-                    ? "bg-emerald-500"
-                    : health.status === "offline"
-                      ? "bg-rose-500"
-                      : "bg-slate-400"
-                )}
-              />
-              <span className="font-medium text-slate-600 dark:text-slate-300">
-                API {health.status}
-              </span>
-            </div>
-            <Link to="/leads">
-              <Button size="sm">
-                <UserPlus size={15} />
-                New lead
-              </Button>
-            </Link>
-          </>
+          <Link to="/leads">
+            <Button size="sm">
+              <UserPlus size={15} />
+              New lead
+            </Button>
+          </Link>
         }
       />
 
@@ -227,7 +208,7 @@ export default function DashboardPage() {
                   <p className="text-xs font-medium text-slate-500">
                     RM Contribution
                   </p>
-                  <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-accent-50 text-accent-700">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#EFF5FF] text-[#1E4D8C] dark:bg-sky-500/15 dark:text-[#93C5FD]">
                     <Target size={16} />
                   </span>
                 </div>
@@ -285,7 +266,7 @@ export default function DashboardPage() {
                   <p className="text-xs font-medium text-slate-500">
                     Pending Follow-ups
                   </p>
-                  <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-sky-50 text-sky-700">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#FFFBEB] text-[#D97706] ring-1 ring-inset ring-[#FDE68A] dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-500/30">
                     <Clock3 size={16} />
                   </span>
                 </div>
@@ -333,9 +314,9 @@ export default function DashboardPage() {
                           </span>
                         </span>
                       </div>
-                      <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                      <div className="h-2 w-full overflow-hidden rounded-full bg-[#E2E8F0] dark:bg-slate-800">
                         <div
-                          className="h-full rounded-full bg-accent-600 transition-all dark:bg-accent-500"
+                          className="h-full rounded-full bg-[#1E4D8C] transition-all dark:bg-[#60A5FA]"
                           style={{ width: `${pct}%` }}
                         />
                       </div>

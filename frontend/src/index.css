@@ -6,10 +6,10 @@
   --font-sans: "Inter Variable", "Inter", ui-sans-serif, system-ui, -apple-system,
     "Segoe UI", sans-serif;
 
-  --color-canvas: #f8fafc;
+  --color-canvas: #ffffff;
 
-  --color-brand-50: #f8fafc;
-  --color-brand-100: #f1f5f9;
+  --color-brand-50: #f0f9ff;
+  --color-brand-100: #eff5ff;
   --color-brand-200: #e2e8f0;
   --color-brand-300: #cbd5e1;
   --color-brand-400: #94a3b8;
@@ -17,19 +17,19 @@
   --color-brand-600: #475569;
   --color-brand-700: #334155;
   --color-brand-800: #1e293b;
-  --color-brand-900: #111827;
+  --color-brand-900: #0f172a;
   --color-brand-950: #0f172a;
 
-  --color-accent-50: #ecfdf5;
-  --color-accent-100: #d1fae5;
-  --color-accent-200: #a7f3d0;
-  --color-accent-300: #6ee7b7;
-  --color-accent-400: #34d399;
-  --color-accent-500: #10b981;
-  --color-accent-600: #059669;
-  --color-accent-700: #047857;
-  --color-accent-800: #065f46;
-  --color-accent-900: #064e3b;
+  --color-accent-50: #eff5ff;
+  --color-accent-100: #dbeafe;
+  --color-accent-200: #bae6fd;
+  --color-accent-300: #93c5fd;
+  --color-accent-400: #60a5fa;
+  --color-accent-500: #38bdf8;
+  --color-accent-600: #1e4d8c;
+  --color-accent-700: #173c6e;
+  --color-accent-800: #0369a1;
+  --color-accent-900: #102a4d;
 
   --shadow-card: 0 1px 2px rgb(15 23 42 / 0.04),
     0 16px 40px -24px rgb(15 23 42 / 0.16);
@@ -82,28 +82,32 @@
 }
 
 @utility sidebar-surface {
+  background-color: #f8fafc;
+}
+
+.dark .sidebar-surface {
   background:
     radial-gradient(
       120% 60% at 100% 0%,
-      rgb(16 185 129 / 0.12),
+      rgb(56 189 248 / 0.1),
       transparent 60%
     ),
-    linear-gradient(180deg, #0f172a 0%, #111827 55%, #0b1120 100%);
+    linear-gradient(180deg, #0f172a 0%, #0b1220 100%);
 }
 
 @utility auth-panel-surface {
   background:
     radial-gradient(
-      80% 70% at 85% 10%,
-      rgb(16 185 129 / 0.16),
+      85% 65% at 85% 12%,
+      rgb(56 189 248 / 0.2),
       transparent 60%
     ),
     radial-gradient(
-      60% 60% at 10% 100%,
-      rgb(51 65 85 / 0.25),
+      65% 55% at 10% 95%,
+      rgb(96 165 250 / 0.22),
       transparent 65%
     ),
-    linear-gradient(160deg, #0f172a 0%, #111827 55%, #0b1120 100%);
+    linear-gradient(160deg, #1e4d8c 0%, #173c6e 55%, #0f294e 100%);
 }
 
 @utility bg-grid-soft {

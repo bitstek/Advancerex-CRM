@@ -11,9 +11,9 @@ const SIZE_CLASSES: Record<AvatarSize, string> = {
 };
 
 const TONE_CLASSES: Record<AvatarTone, string> = {
-  navy: "bg-brand-900 text-white dark:bg-brand-700",
-  amber: "bg-accent-100 text-accent-800 dark:bg-accent-400/20 dark:text-accent-300",
-  light: "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300",
+  navy: "bg-[#1E4D8C] text-white dark:bg-[#1E4D8C]",
+  amber: "bg-[#EFF5FF] text-[#0369A1] ring-1 ring-inset ring-[#BAE6FD] dark:bg-sky-500/20 dark:text-[#93C5FD] dark:ring-sky-500/30",
+  light: "bg-[#F8FAFC] text-[#475569] ring-1 ring-inset ring-[#E2E8F0] dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700",
 };
 
 interface AvatarProps {
