@@ -4,7 +4,7 @@ import { ensureIndexes } from "../db/indexes.js";
 import { hashPassword } from "../shared/security/crypto.js";
 
 /**
- * Wipes all Phase 3–5 test data in MongoDB and seeds a completely clean
+ * Wipes all Phase 1–13 test data in MongoDB and seeds a completely clean
  * Day-0 workspace with ONLY the pilot broker ("rex") and ONE admin user.
  *
  * Run with:
@@ -29,24 +29,10 @@ async function resetClean(): Promise<void> {
     throw new Error("MONGODB_URI must be set in backend/.env.");
   }
 
-  const collectionsToClear = [
-    COLLECTIONS.brokers,
-    COLLECTIONS.users,
-    COLLECTIONS.memberships,
-    COLLECTIONS.orgNodes,
-    COLLECTIONS.orgTransfers,
-    COLLECTIONS.invites,
-    COLLECTIONS.accessRequests,
-    COLLECTIONS.sessions,
-    COLLECTIONS.authChallenges,
-    COLLECTIONS.customers,
-    COLLECTIONS.leads,
-    COLLECTIONS.activities,
-    COLLECTIONS.quotations,
-  ];
+  const collectionsToClear = Object.values(COLLECTIONS);
 
-  for (const name of collectionsToClear) {
-    await db.collection(name).deleteMany({});
+  for (const colName of collectionsToClear) {
+    await db.collection(colName).deleteMany({});
   }
 
   await ensureIndexes(db);

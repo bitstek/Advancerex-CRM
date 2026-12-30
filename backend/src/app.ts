@@ -7,10 +7,10 @@ import { errorMiddleware } from "./middlewares/error.middleware.js";
 import { notFoundMiddleware } from "./middlewares/not-found.middleware.js";
 
 import claimsRoutes, { v2ClaimsRouter } from "./modules/claims/claims.routes.js";
-import commissionsRoutes from "./modules/commissions/commissions.routes.js";
+import commissionsRoutes, { v2CommissionsRouter } from "./modules/commissions/commissions.routes.js";
 import customersRoutes, { v2CustomersRouter } from "./modules/customers/customers.routes.js";
 import documentsRoutes, { v2DocumentsRouter } from "./modules/documents/documents.routes.js";
-import financeRoutes from "./modules/finance/finance.routes.js";
+import financeRoutes, { v2FinanceRouter } from "./modules/finance/finance.routes.js";
 import leadsRoutes, { v2LeadsRouter } from "./modules/leads/leads.routes.js";
 import organisationRoutes, { v2OrganisationRouter } from "./modules/organisation/organisation.routes.js";
 import paymentsRoutes, {
@@ -20,9 +20,9 @@ import paymentsRoutes, {
 import policiesRoutes, { v2PoliciesRouter } from "./modules/policies/policies.routes.js";
 import quotationsRoutes, { v2QuotationsRouter } from "./modules/quotations/quotations.routes.js";
 import renewalsRoutes, { v2RenewalsRouter } from "./modules/renewals/renewals.routes.js";
-import reportsRoutes from "./modules/reports/reports.routes.js";
+import reportsRoutes, { v2ReportsRouter } from "./modules/reports/reports.routes.js";
 import usersRoutes, { v2UsersRouter } from "./modules/users/users.routes.js";
-import walletsRoutes from "./modules/wallets/wallets.routes.js";
+import walletsRoutes, { v2WalletsRouter } from "./modules/wallets/wallets.routes.js";
 import brokersRoutes, { v2BrokersRouter } from "./modules/brokers/brokers.routes.js";
 import authRoutes, { v2AuthRouter } from "./modules/auth/auth.routes.js";
 
@@ -91,6 +91,10 @@ app.use("/v2", v2DocumentsRouter);
 app.use("/v2", v2PoliciesRouter);
 app.use("/v2", v2RenewalsRouter);
 app.use("/v2", v2ClaimsRouter);
+app.use("/v2", v2CommissionsRouter);
+app.use("/v2", v2FinanceRouter);
+app.use("/v2", v2WalletsRouter);
+app.use("/v2", v2ReportsRouter);
 
 app.use(notFoundMiddleware);
 app.use(errorMiddleware);
