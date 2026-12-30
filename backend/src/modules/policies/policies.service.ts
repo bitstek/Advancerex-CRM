@@ -15,6 +15,10 @@ import type {
 import type { LeadDoc, ProductLine } from "../leads/leads.service.js";
 import type { PaymentDoc } from "../payments/payments.service.js";
 import type { QuotationDoc } from "../quotations/quotations.service.js";
+import {
+  ensureRenewalForIssuedPolicy,
+  type RenewalDoc,
+} from "../renewals/renewals.service.js";
 
 export type PolicyState = "draft" | "issued";
 export type ReviewDecision = "verified" | "rejected";
@@ -722,6 +726,26 @@ export async function approvePolicyV2(
     state: "issued",
     version: nextVersion,
   });
+
+  // Auto-create renewal case for this issued policy & close any prior renewal cycle
+  await ensureRenewalForIssuedPolicy(brokerId, actorId, {
+    ...policy,
+    state: "issued",
+    version: nextVersion,
+  });
+  await getCollection<RenewalDoc>(COLLECTIONS.renewals).updateMany(
+    tenantFilter<RenewalDoc>(brokerId, {
+      successorLeadId: policy.leadId,
+      state: "converted",
+    }),
+    {
+      $set: {
+        state: "renewed",
+        successorPolicyId: policyId,
+        updatedAt: now,
+      },
+    }
+  );
 
   return {
     id: policyId,

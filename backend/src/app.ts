@@ -6,7 +6,7 @@ import { checkDatabaseHealth } from "./db/client.js";
 import { errorMiddleware } from "./middlewares/error.middleware.js";
 import { notFoundMiddleware } from "./middlewares/not-found.middleware.js";
 
-import claimsRoutes from "./modules/claims/claims.routes.js";
+import claimsRoutes, { v2ClaimsRouter } from "./modules/claims/claims.routes.js";
 import commissionsRoutes from "./modules/commissions/commissions.routes.js";
 import customersRoutes, { v2CustomersRouter } from "./modules/customers/customers.routes.js";
 import documentsRoutes, { v2DocumentsRouter } from "./modules/documents/documents.routes.js";
@@ -19,7 +19,7 @@ import paymentsRoutes, {
 } from "./modules/payments/payments.routes.js";
 import policiesRoutes, { v2PoliciesRouter } from "./modules/policies/policies.routes.js";
 import quotationsRoutes, { v2QuotationsRouter } from "./modules/quotations/quotations.routes.js";
-import renewalsRoutes from "./modules/renewals/renewals.routes.js";
+import renewalsRoutes, { v2RenewalsRouter } from "./modules/renewals/renewals.routes.js";
 import reportsRoutes from "./modules/reports/reports.routes.js";
 import usersRoutes, { v2UsersRouter } from "./modules/users/users.routes.js";
 import walletsRoutes from "./modules/wallets/wallets.routes.js";
@@ -89,6 +89,8 @@ app.use("/v2", v2QuotationsRouter);
 app.use("/v2", v2PaymentsRouter);
 app.use("/v2", v2DocumentsRouter);
 app.use("/v2", v2PoliciesRouter);
+app.use("/v2", v2RenewalsRouter);
+app.use("/v2", v2ClaimsRouter);
 
 app.use(notFoundMiddleware);
 app.use(errorMiddleware);

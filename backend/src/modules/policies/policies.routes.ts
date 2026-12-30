@@ -25,3 +25,16 @@ v2PoliciesRouter.post(
   "/policies/:id/approve",
   asyncHandler(controller.approveV2)
 );
+
+v2PoliciesRouter.get(
+  "/endorsements",
+  asyncHandler(controller.listEndorsementsV2)
+);
+v2PoliciesRouter.post(
+  "/policies/:id/endorsements",
+  asyncHandler(controller.createEndorsementV2)
+);
+v2PoliciesRouter.post(
+  "/endorsements/:id/approve",
+  asyncHandler(controller.approveEndorsementV2)
+);
