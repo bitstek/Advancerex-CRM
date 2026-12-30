@@ -111,6 +111,7 @@ export default function UsersRolesPage() {
   const [newScope, setNewScope] = useState<MemberRecord["scope"]>("Team");
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [devInviteLink, setDevInviteLink] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -167,8 +168,11 @@ export default function UsersRolesPage() {
       setInviteOpen(false);
       setNewEmail("");
       setError(null);
+      setDevInviteLink(created.devInviteUrl ?? null);
       setToast(`Invitation issued to ${created.email} (POST /v2/memberships).`);
-      window.setTimeout(() => setToast(null), 3500);
+      if (!created.devInviteUrl) {
+        window.setTimeout(() => setToast(null), 5000);
+      }
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Could not send invitation."
@@ -182,13 +186,16 @@ export default function UsersRolesPage() {
       setAccessRequests((prev) => prev.filter((r) => r.id !== id));
       if (res.membership) {
         setMembers((prev) => [res.membership!, ...prev]);
+        setDevInviteLink(res.membership.devInviteUrl ?? null);
       }
       setToast(
         decision === "approve"
           ? "Access request approved and invitation issued."
           : "Access request rejected."
       );
-      window.setTimeout(() => setToast(null), 3500);
+      if (!res.membership?.devInviteUrl) {
+        window.setTimeout(() => setToast(null), 5000);
+      }
     } catch (err) {
       setToast(err instanceof Error ? err.message : "Action failed.");
     }
@@ -216,10 +223,22 @@ export default function UsersRolesPage() {
       {toast && (
         <div
           role="status"
-          className="mb-5 flex items-center gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-medium text-emerald-800"
+          className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-medium text-emerald-800"
         >
-          <CheckCircle2 size={16} className="shrink-0" />
-          <span>{toast}</span>
+          <span className="flex items-center gap-2.5">
+            <CheckCircle2 size={16} className="shrink-0" />
+            <span>{toast}</span>
+          </span>
+          {devInviteLink && (
+            <a
+              href={devInviteLink}
+              target="_blank"
+              rel="noreferrer"
+              className="rounded-lg bg-[#1E4D8C] px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-[#173C6E]"
+            >
+              Open activation link
+            </a>
+          )}
         </div>
       )}
 

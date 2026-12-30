@@ -11,6 +11,7 @@ export interface BrokerRecord {
   status: BrokerStatus;
   inviteExpires?: string;
   suspendedReason?: string;
+  devInviteUrl?: string;
 }
 
 export interface MemberRecord {
@@ -24,6 +25,7 @@ export interface MemberRecord {
   mfa: "enabled" | "pending";
   state: "active" | "invited";
   lastActive: string;
+  devInviteUrl?: string;
 }
 
 export interface AccessRequestRecord {

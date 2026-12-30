@@ -118,3 +118,16 @@ export function requestAccessV2(
     body: JSON.stringify({ email, role }),
   });
 }
+
+export function activateInviteV2(
+  inviteToken: string,
+  password: string
+): Promise<{ email: string; brokerSlug: string; state: "active" }> {
+  return v2Request<{ email: string; brokerSlug: string; state: "active" }>(
+    "/auth/activate",
+    {
+      method: "POST",
+      body: JSON.stringify({ inviteToken, password }),
+    }
+  );
+}

@@ -61,6 +61,7 @@ export default function PlatformBrokersPage() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [toast, setToast] = useState<string | null>(null);
+  const [devInviteLink, setDevInviteLink] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -99,11 +100,13 @@ export default function PlatformBrokersPage() {
   const [suspendConfirmName, setSuspendConfirmName] = useState("");
   const [suspendError, setSuspendError] = useState<string | null>(null);
 
-  function showToast(msg: string) {
+  function showToast(msg: string, keepOpen = false) {
     setToast(msg);
-    window.setTimeout(() => {
-      setToast((prev) => (prev === msg ? null : prev));
-    }, 3500);
+    if (!keepOpen) {
+      window.setTimeout(() => {
+        setToast((prev) => (prev === msg ? null : prev));
+      }, 3500);
+    }
   }
 
   const filtered = useMemo(() => {
@@ -180,8 +183,10 @@ export default function PlatformBrokersPage() {
 
       setBrokers((prev) => [record, ...prev]);
       setInviteOpen(false);
+      setDevInviteLink(record.devInviteUrl ?? null);
       showToast(
-        `Invitation sent to ${record.adminEmail} for ${record.slug}.advancerex.com`
+        `Invitation sent to ${record.adminEmail} for ${record.slug}.advancerex.com`,
+        Boolean(record.devInviteUrl)
       );
     } catch (err) {
       setInviteError(
@@ -271,10 +276,22 @@ export default function PlatformBrokersPage() {
       {toast && (
         <div
           role="status"
-          className="mb-5 flex items-center gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-medium text-emerald-800"
+          className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-medium text-emerald-800"
         >
-          <CheckCircle2 size={16} className="shrink-0" />
-          <span>{toast}</span>
+          <span className="flex items-center gap-2.5">
+            <CheckCircle2 size={16} className="shrink-0" />
+            <span>{toast}</span>
+          </span>
+          {devInviteLink && (
+            <a
+              href={devInviteLink}
+              target="_blank"
+              rel="noreferrer"
+              className="rounded-lg bg-[#1E4D8C] px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-[#173C6E]"
+            >
+              Open activation link
+            </a>
+          )}
         </div>
       )}
 

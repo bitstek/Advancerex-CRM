@@ -7,8 +7,12 @@ import {
 
 import { useApp } from "../context/AppContext";
 import DashboardLayout from "../layouts/DashboardLayout";
+import ActivatePage from "../pages/ActivatePage";
 import DashboardPage from "../pages/DashboardPage";
 import CustomersPage from "../pages/CustomersPage";
+import DocumentsPage from "../pages/DocumentsPage";
+import PoliciesPage from "../pages/PoliciesPage";
+import IssuanceQueuePage from "../pages/IssuanceQueuePage";
 import LeadsPage from "../pages/LeadsPage";
 import LoginPage from "../pages/LoginPage";
 import ModulePlaceholderPage from "../pages/ModulePlaceholderPage";
@@ -66,6 +70,9 @@ const IMPLEMENTED_IDS = new Set([
   "customers",
   "leads",
   "quotations",
+  "issuance",
+  "documents",
+  "policies",
   "platform-brokers",
   "team",
   "users",
@@ -81,6 +88,7 @@ const moduleRoutes = ALL_NAV_ITEMS.filter(
 const router = createBrowserRouter([
   { path: "/", element: <RootRedirect /> },
   { path: "/login", element: <RedirectIfAuthenticated /> },
+  { path: "/activate", element: <ActivatePage /> },
   {
     element: <RequireAuth />,
     children: [
@@ -91,6 +99,9 @@ const router = createBrowserRouter([
           { path: "customers", element: <CustomersPage /> },
           { path: "leads", element: <LeadsPage /> },
           { path: "quotations", element: <QuotationsPage /> },
+          { path: "issuance", element: <IssuanceQueuePage /> },
+          { path: "documents", element: <DocumentsPage /> },
+          { path: "policies", element: <PoliciesPage /> },
           { path: "platform/brokers", element: <PlatformBrokersPage /> },
           { path: "settings/team", element: <TeamHierarchyPage /> },
           { path: "settings/users", element: <UsersRolesPage /> },
