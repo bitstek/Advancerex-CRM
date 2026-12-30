@@ -9,18 +9,21 @@
     "build": "tsc",
     "start": "node dist/server.js",
     "typecheck": "tsc --noEmit",
-    "seed:phase3": "tsx src/scripts/seed-phase3.ts"
+    "seed:phase3": "tsx src/scripts/seed-phase3.ts",
+    "reset:clean": "tsx src/scripts/reset-clean.ts"
   },
   "dependencies": {
     "cors": "^2.8.6",
     "dotenv": "^18.0.10",
     "express": "^5.3.0",
-    "mongodb": "^8.0.0"
+    "mongodb": "^8.0.0",
+    "nodemailer": "^11.4.1"
   },
   "devDependencies": {
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
     "@types/node": "^26.6.12",
+    "@types/nodemailer": "^8.0.2",
     "tsx": "^4.23.16",
     "typescript": "~5.9.3"
   }

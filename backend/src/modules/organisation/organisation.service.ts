@@ -73,9 +73,9 @@ async function ensureInitialOrgNodes(
     .sort({ createdAt: 1 })
     .toArray();
 
-  if (existing.length > 0) {
-    return existing;
-  }
+  const existingUserIds = new Set(
+    existing.map((n) => n.userId).filter((id): id is string => Boolean(id))
+  );
 
   const memberships = await getCollection<Record<string, unknown>>(
     COLLECTIONS.memberships
@@ -84,18 +84,25 @@ async function ensureInitialOrgNodes(
     .sort({ createdAt: 1 })
     .toArray();
 
-  const userIds = memberships.map((m) => String(m.userId));
-  const users = userIds.length
-    ? await getCollection<Record<string, unknown>>(COLLECTIONS.users)
-        .find({ _id: { $in: userIds } } as Record<string, unknown>)
-        .toArray()
-    : [];
+  const missingMemberships = memberships.filter(
+    (m) => !existingUserIds.has(String(m.userId))
+  );
+
+  if (missingMemberships.length === 0) {
+    return existing;
+  }
+
+  const userIds = missingMemberships.map((m) => String(m.userId));
+  const users = await getCollection<Record<string, unknown>>(COLLECTIONS.users)
+    .find({ _id: { $in: userIds } } as Record<string, unknown>)
+    .toArray();
   const userMap = new Map(users.map((u) => [String(u._id), u]));
 
   const nodesToInsert: OrgNodeDoc[] = [];
-  let rootNodeId: string | null = null;
+  let rootNodeId: string | null =
+    existing.find((n) => n.parentId === null)?._id ?? existing[0]?._id ?? null;
 
-  for (const mem of memberships) {
+  for (const mem of missingMemberships) {
     const userId = String(mem.userId);
     const user = userMap.get(userId);
     const roles = (mem.roles as string[]) ?? [];
@@ -106,9 +113,9 @@ async function ensureInitialOrgNodes(
 
     const roleTitleMap: Record<string, string> = {
       broker_admin: "Workspace Admin",
-      rm: "RM 01",
-      agent: "Agent 01",
-      sub_agent: "Sub-agent 01",
+      rm: "RM",
+      agent: "Agent",
+      sub_agent: "Sub-agent",
       backend: "Backend / MIS",
       accounts: "Accounts",
     };
@@ -133,7 +140,7 @@ async function ensureInitialOrgNodes(
     await orgCol.insertMany(nodesToInsert);
   }
 
-  return nodesToInsert;
+  return [...existing, ...nodesToInsert];
 }
 
 export async function getOrgTreeV2(brokerId: string, treeVersion: number) {

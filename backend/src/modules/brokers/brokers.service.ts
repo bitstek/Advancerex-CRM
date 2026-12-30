@@ -1,8 +1,10 @@
 import crypto from "node:crypto";
 
+import { env } from "../../config/env.js";
 import { COLLECTIONS } from "../../db/collections.js";
 import { getCollection } from "../../db/repository.js";
 import { AppError } from "../../shared/http/http-error.js";
+import { sendInviteEmail } from "../../shared/mail/mailer.js";
 import { generateOpaqueToken, sha256 } from "../../shared/security/crypto.js";
 
 export type BrokerState = "active" | "invited" | "assigned" | "suspended";
@@ -158,6 +160,17 @@ export async function createBrokerV2(
     createdBy: actorId,
   });
 
+  const activateUrl = `${env.appBaseUrl}/activate?token=${inviteToken}`;
+  await sendInviteEmail({
+    to: adminEmail,
+    brokerName: name,
+    activateUrl,
+    roleLabel: "Broker Super Admin",
+  });
+
+  const devInviteUrl =
+    env.nodeEnv !== "production" ? activateUrl : undefined;
+
   return {
     id: brokerId,
     name,
@@ -169,6 +182,7 @@ export async function createBrokerV2(
     status: "invited" as const,
     inviteExpires,
     inviteId,
+    ...(devInviteUrl ? { devInviteUrl } : {}),
   };
 }
 

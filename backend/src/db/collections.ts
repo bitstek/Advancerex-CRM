@@ -36,6 +36,7 @@ export const COLLECTIONS = {
   policies: "policies",
   policyVersions: "policyVersions",
   documents: "documents",
+  paymentLinks: "paymentLinks",
   payments: "payments",
 
   // Servicing

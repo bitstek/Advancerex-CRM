@@ -9,12 +9,15 @@ import { notFoundMiddleware } from "./middlewares/not-found.middleware.js";
 import claimsRoutes from "./modules/claims/claims.routes.js";
 import commissionsRoutes from "./modules/commissions/commissions.routes.js";
 import customersRoutes, { v2CustomersRouter } from "./modules/customers/customers.routes.js";
-import documentsRoutes from "./modules/documents/documents.routes.js";
+import documentsRoutes, { v2DocumentsRouter } from "./modules/documents/documents.routes.js";
 import financeRoutes from "./modules/finance/finance.routes.js";
 import leadsRoutes, { v2LeadsRouter } from "./modules/leads/leads.routes.js";
 import organisationRoutes, { v2OrganisationRouter } from "./modules/organisation/organisation.routes.js";
-import paymentsRoutes from "./modules/payments/payments.routes.js";
-import policiesRoutes from "./modules/policies/policies.routes.js";
+import paymentsRoutes, {
+  v2PaymentEventsRouter,
+  v2PaymentsRouter,
+} from "./modules/payments/payments.routes.js";
+import policiesRoutes, { v2PoliciesRouter } from "./modules/policies/policies.routes.js";
 import quotationsRoutes, { v2QuotationsRouter } from "./modules/quotations/quotations.routes.js";
 import renewalsRoutes from "./modules/renewals/renewals.routes.js";
 import reportsRoutes from "./modules/reports/reports.routes.js";
@@ -74,6 +77,8 @@ for (const [name, router] of Object.entries(moduleRoutes)) {
 }
 
 // V2 API surface (Section 14)
+// Public webhook & auth routes must be mounted before authenticated /v2 routers
+app.use("/v2", v2PaymentEventsRouter);
 app.use("/v2", v2AuthRouter);
 app.use("/v2", v2BrokersRouter);
 app.use("/v2", v2UsersRouter);
@@ -81,6 +86,9 @@ app.use("/v2", v2OrganisationRouter);
 app.use("/v2", v2CustomersRouter);
 app.use("/v2", v2LeadsRouter);
 app.use("/v2", v2QuotationsRouter);
+app.use("/v2", v2PaymentsRouter);
+app.use("/v2", v2DocumentsRouter);
+app.use("/v2", v2PoliciesRouter);
 
 app.use(notFoundMiddleware);
 app.use(errorMiddleware);

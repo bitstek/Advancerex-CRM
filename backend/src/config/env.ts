@@ -12,6 +12,7 @@ export const env = {
   nodeEnv,
   port,
   corsOrigin: process.env.CORS_ORIGIN ?? "http://localhost:5173",
+  appBaseUrl: (process.env.APP_BASE_URL?.trim() || "http://localhost:5173").replace(/\/+$/, ""),
   mongodbUri: process.env.MONGODB_URI?.trim() ?? "",
   mongodbDbName: process.env.MONGODB_DB_NAME?.trim() || "advancerex",
   defaultBrokerSlug: (process.env.DEFAULT_BROKER_SLUG?.trim() || "rex").toLowerCase(),
@@ -21,4 +22,11 @@ export const env = {
   cookieSecure: process.env.COOKIE_SECURE
     ? process.env.COOKIE_SECURE === "true"
     : nodeEnv === "production",
+  smtpHost: process.env.SMTP_HOST?.trim() ?? "",
+  smtpPort: Number(process.env.SMTP_PORT ?? 587),
+  smtpSecure: process.env.SMTP_SECURE === "true",
+  smtpUser: process.env.SMTP_USER?.trim() ?? "",
+  smtpPass: process.env.SMTP_PASS?.trim() ?? "",
+  smtpFrom: process.env.SMTP_FROM?.trim() || "Advancerex <no-reply@advancerex.com>",
+  paymentWebhookSecret: process.env.PAYMENT_WEBHOOK_SECRET?.trim() ?? "",
 } as const;

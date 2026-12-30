@@ -25,6 +25,15 @@ export async function workspaceInfo(req: Request, res: Response): Promise<void> 
   });
 }
 
+export async function activate(req: Request, res: Response): Promise<void> {
+  const { inviteToken, password } = req.body ?? {};
+  const result = await authService.activateInviteV2(
+    String(inviteToken ?? ""),
+    String(password ?? "")
+  );
+  res.status(200).json(result);
+}
+
 export async function login(req: Request, res: Response): Promise<void> {
   if (!req.broker) {
     throw new AppError(500, "TENANT_CONTEXT_MISSING", "Broker context missing.");

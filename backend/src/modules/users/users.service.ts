@@ -1,8 +1,10 @@
 import crypto from "node:crypto";
 
+import { env } from "../../config/env.js";
 import { COLLECTIONS } from "../../db/collections.js";
 import { getCollection, tenantFilter, withTenantMeta } from "../../db/repository.js";
 import { AppError } from "../../shared/http/http-error.js";
+import { sendInviteEmail } from "../../shared/mail/mailer.js";
 import { generateOpaqueToken, sha256 } from "../../shared/security/crypto.js";
 
 interface UserDoc {
@@ -58,8 +60,8 @@ export async function listMembershipsV2(brokerId: string) {
   const userIds = memberships.map((m) => m.userId);
   const users = userIds.length
     ? await getCollection<UserDoc>(COLLECTIONS.users)
-        .find({ _id: { $in: userIds } })
-        .toArray()
+      .find({ _id: { $in: userIds } })
+      .toArray()
     : [];
 
   const userMap = new Map(users.map((u) => [u._id, u]));
@@ -167,6 +169,17 @@ export async function inviteMemberV2(
     })
   );
 
+  const activateUrl = `${env.appBaseUrl}/activate?token=${inviteToken}`;
+  await sendInviteEmail({
+    to: email,
+    brokerName: "Advancerex Workspace",
+    activateUrl,
+    roleLabel: ROLE_LABELS[role] ?? role,
+  });
+
+  const devInviteUrl =
+    env.nodeEnv !== "production" ? activateUrl : undefined;
+
   return {
     id: membershipId,
     userId: user._id,
@@ -179,6 +192,7 @@ export async function inviteMemberV2(
     state: "invited" as const,
     lastActive: "Invite sent",
     inviteId,
+    ...(devInviteUrl ? { devInviteUrl } : {}),
   };
 }
 

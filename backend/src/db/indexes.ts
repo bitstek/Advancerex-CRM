@@ -83,6 +83,36 @@ export async function ensureIndexes(db: Db): Promise<void> {
         { brokerId: 1, memberId: 1, month: 1, product: 1 },
         { unique: true, name: "ux_targets_broker_member_month_product" }
       ),
+    db
+      .collection(COLLECTIONS.paymentLinks)
+      .createIndex(
+        { brokerId: 1, leadId: 1, state: 1 },
+        { name: "ix_payment_links_broker_lead_state" }
+      ),
+    db
+      .collection(COLLECTIONS.payments)
+      .createIndex(
+        { brokerId: 1, linkId: 1, createdAt: -1 },
+        { name: "ix_payments_broker_link" }
+      ),
+    db
+      .collection(COLLECTIONS.documents)
+      .createIndex(
+        { brokerId: 1, leadId: 1, createdAt: -1 },
+        { name: "ix_documents_broker_lead" }
+      ),
+    db
+      .collection(COLLECTIONS.documents)
+      .createIndex(
+        { brokerId: 1, sha256: 1 },
+        { name: "ix_documents_broker_sha256" }
+      ),
+    db
+      .collection(COLLECTIONS.extractionJobs)
+      .createIndex(
+        { brokerId: 1, documentId: 1, createdAt: -1 },
+        { name: "ix_extraction_jobs_broker_doc" }
+      ),
 
     // Sales
     db

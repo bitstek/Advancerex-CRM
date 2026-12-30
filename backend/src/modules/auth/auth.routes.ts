@@ -13,6 +13,9 @@ export default router;
 /** V2 multi-tenant auth router mounted at `/v2` */
 export const v2AuthRouter = Router();
 
+// Activation works before the workspace is active (single-use invite token)
+v2AuthRouter.post("/auth/activate", asyncHandler(authController.activate));
+
 v2AuthRouter.use(resolveBrokerMiddleware);
 
 // Public tenant-scoped endpoints
