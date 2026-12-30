@@ -15,6 +15,10 @@ import PoliciesPage from "../pages/PoliciesPage";
 import RenewalsPage from "../pages/RenewalsPage";
 import ClaimsPage from "../pages/ClaimsPage";
 import EndorsementsPage from "../pages/EndorsementsPage";
+import CommissionsPage from "../pages/CommissionsPage";
+import SettlementsPage from "../pages/SettlementsPage";
+import UsageCreditsPage from "../pages/UsageCreditsPage";
+import ReportsPage from "../pages/ReportsPage";
 import IssuanceQueuePage from "../pages/IssuanceQueuePage";
 import LeadsPage from "../pages/LeadsPage";
 import LoginPage from "../pages/LoginPage";
@@ -79,6 +83,10 @@ const IMPLEMENTED_IDS = new Set([
   "renewals",
   "claims",
   "endorsements",
+  "commissions",
+  "settlements",
+  "usage",
+  "reports",
   "platform-brokers",
   "team",
   "users",
@@ -111,6 +119,10 @@ const router = createBrowserRouter([
           { path: "renewals", element: <RenewalsPage /> },
           { path: "claims", element: <ClaimsPage /> },
           { path: "endorsements", element: <EndorsementsPage /> },
+          { path: "commissions", element: <CommissionsPage /> },
+          { path: "settlements", element: <SettlementsPage /> },
+          { path: "usage", element: <UsageCreditsPage /> },
+          { path: "reports", element: <ReportsPage /> },
           { path: "platform/brokers", element: <PlatformBrokersPage /> },
           { path: "settings/team", element: <TeamHierarchyPage /> },
           { path: "settings/users", element: <UsersRolesPage /> },

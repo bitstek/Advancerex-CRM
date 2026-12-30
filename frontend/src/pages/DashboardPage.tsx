@@ -10,7 +10,7 @@ import {
   TrendingUp,
   UserPlus,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
 import PageHeader from "../components/PageHeader";
@@ -24,6 +24,10 @@ import {
   CardTitle,
 } from "../components/ui/Card";
 import EmptyState from "../components/ui/EmptyState";
+import {
+  fetchDashboardSummaryV2,
+  type DashboardSummary,
+} from "../services/reports.service";
 import { cn } from "../utils/cn";
 import { formatCompactCurrency, formatCurrency, formatLongDate } from "../utils/format";
 
@@ -38,54 +42,42 @@ const PRODUCT_TABS: { id: ProductLine; label: string }[] = [
   { id: "sme", label: "SME" },
 ];
 
-const PRODUCT_TARGETS: {
-  id: Exclude<ProductLine, "all">;
-  name: string;
-  actual: number;
-  target: number;
-  policies: number;
-}[] = [
-  { id: "motor", name: "Motor", actual: 112000, target: 170000, policies: 18 },
-  { id: "health", name: "Health", actual: 195000, target: 300000, policies: 11 },
-  { id: "life", name: "Life", actual: 150000, target: 300000, policies: 6 },
-  { id: "sme", name: "SME", actual: 98000, target: 230000, policies: 4 },
-];
-
-const FOLLOW_UPS = [
-  {
-    id: "l1",
-    customer: "Aarav Motors Pvt Ltd",
-    product: "Motor",
-    action: "Quote comparison call",
-    due: "Today, 04:30 PM",
-    stage: "Quoting",
-  },
-  {
-    id: "l2",
-    customer: "Meera Krishnan",
-    product: "Health",
-    action: "Confirm family floater members",
-    due: "Tomorrow, 10:00 AM",
-    stage: "New",
-  },
-  {
-    id: "l3",
-    customer: "zenith Logistics",
-    product: "SME",
-    action: "Collect fire & marine schedule",
-    due: "25 Dec, 11:30 AM",
-    stage: "Follow-up",
-  },
-];
-
 export default function DashboardPage() {
   const [product, setProduct] = useState<ProductLine>("all");
-  const [viewState, setViewState] = useState<ViewState>("ready");
+  const [viewState, setViewState] = useState<ViewState>("loading");
+  const [summary, setSummary] = useState<DashboardSummary | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    fetchDashboardSummaryV2()
+      .then((data) => {
+        if (!active) return;
+        setSummary(data);
+        setViewState("ready");
+      })
+      .catch(() => {
+        if (!active) return;
+        setViewState("error");
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const allTargets = (summary?.productBreakdown ?? []).map((p) => ({
+    id: p.id,
+    name: p.name,
+    actual: p.actualInr,
+    target: p.targetInr,
+    policies: p.policies,
+  }));
 
   const visibleTargets =
     product === "all"
-      ? PRODUCT_TARGETS
-      : PRODUCT_TARGETS.filter((t) => t.id === product);
+      ? allTargets
+      : allTargets.filter((t) => t.id === product);
+
+  const followUps = summary?.followUps ?? [];
 
   const totalActual = visibleTargets.reduce((sum, t) => sum + t.actual, 0);
   const totalTarget = visibleTargets.reduce((sum, t) => sum + t.target, 0);
@@ -233,10 +225,10 @@ export default function DashboardPage() {
                   </span>
                 </div>
                 <p className="mt-3 text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">
-                  {formatCompactCurrency(totalActual * 4.2)}
+                  {formatCompactCurrency(summary?.kpis.postedCommissionCashInr ?? 0)}
                 </p>
                 <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                  Distinct from RM credit
+                  Open payables {formatCompactCurrency(summary?.kpis.openPayablesInr ?? 0)}
                 </p>
               </CardContent>
             </Card>
@@ -271,10 +263,11 @@ export default function DashboardPage() {
                   </span>
                 </div>
                 <p className="mt-3 text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">
-                  {FOLLOW_UPS.length}
+                  {followUps.length}
                 </p>
                 <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                  Next due today at 04:30 PM
+                  {summary?.kpis.openRenewals ?? 0} open renewals ·{" "}
+                  {summary?.kpis.openClaims ?? 0} open claims
                 </p>
               </CardContent>
             </Card>
@@ -344,7 +337,12 @@ export default function DashboardPage() {
                 </Link>
               </CardHeader>
               <CardContent className="divide-y divide-slate-100 pt-2 dark:divide-slate-800">
-                {FOLLOW_UPS.map((item) => (
+                {followUps.length === 0 ? (
+                  <p className="py-6 text-center text-xs text-slate-400">
+                    No active follow-ups right now.
+                  </p>
+                ) : (
+                  followUps.map((item) => (
                   <div
                     key={item.id}
                     className="flex items-start justify-between gap-3 py-3 first:pt-1 last:pb-0"
@@ -355,18 +353,18 @@ export default function DashboardPage() {
                       </p>
                       <p className="mt-0.5 flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
                         <FileText size={13} className="shrink-0" />
-                        <span className="truncate">{item.action}</span>
+                        <span className="truncate capitalize">Stage: {item.stage}</span>
                       </p>
                       <p className="mt-1 flex items-center gap-1.5 text-[11px] text-slate-400">
                         <CalendarDays size={12} />
-                        <span>{item.due}</span>
+                        <span>{new Date(item.due).toLocaleDateString()}</span>
                       </p>
                     </div>
-                    <Badge tone="accent" className="shrink-0">
+                    <Badge tone="accent" className="shrink-0 uppercase">
                       {item.product}
                     </Badge>
                   </div>
-                ))}
+                )))}
               </CardContent>
             </Card>
           </div>
